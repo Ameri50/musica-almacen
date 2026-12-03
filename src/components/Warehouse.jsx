@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   fetchLibrary,
+  isFatalStorageError,
   saveAlbumCloud,
   saveTrackCloud,
   storageErrorMessage,
@@ -312,7 +313,15 @@ export default function Warehouse({ user, onSignOut }) {
           patchItem(item.id, { status: 'done', duration });
         } catch (err) {
           failed += 1;
-          patchItem(item.id, { status: 'error', error: storageErrorMessage(err) });
+          const fatal = isFatalStorageError(err);
+          if (fatal) {
+            stopRef.current = true;
+            setBanner(storageErrorMessage(err));
+          }
+          patchItem(item.id, {
+            status: 'error',
+            error: fatal ? 'Cuota de Firebase llena' : storageErrorMessage(err),
+          });
         }
       });
 

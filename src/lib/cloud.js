@@ -164,9 +164,25 @@ export function storageErrorMessage(err) {
     return 'Se cortó la subida. Revisa tu conexión.';
   }
   if (err?.code === 'storage/quota-exceeded') {
-    return 'Se llenó la cuota de Storage de Firebase.';
+    return 'Se llenó la cuota de Storage del proyecto Firebase (plan gratuito: 5 GB). Libera espacio en Firebase → Storage o activa el plan Blaze y vuelve a intentar.';
   }
   return err?.code || 'No se pudo subir este archivo.';
+}
+
+// Errores que no se arreglan reintentando el mismo archivo: cuota, permisos
+// o facturación. Conviene detener la subida entera en lugar de marcar las 152
+// canciones una por una.
+export function isFatalStorageError(err) {
+  const code = err?.code || '';
+  const raw = `${err?.customData?.serverResponse || ''} ${err?.message || ''}`;
+  return (
+    code === 'storage/quota-exceeded' ||
+    code === 'storage/unauthorized' ||
+    code === 'storage/unauthenticated' ||
+    code === 'resource-exhausted' ||
+    code === 'permission-denied' ||
+    /billing|accountdisabled|quota/i.test(raw)
+  );
 }
 
 export function authErrorMessage(err) {
